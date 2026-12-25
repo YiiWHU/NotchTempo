@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>local.notchtempo.notch</string>
+  <key>CFBundleName</key><string>NotchTempo</string>
+  <key>CFBundleDisplayName</key><string>NotchTempo</string>
+  <key>CFBundleExecutable</key><string>NotchTempo</string>
+  <key>CFBundleIconFile</key><string>NotchTempo.icns</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 NotchTempo contributors · MITNC-1.0</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1.10.0</string>
+  <key>CFBundleVersion</key><string>19</string>
+  <key>LSMinimumSystemVersion</key><string>12.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSBluetoothAlwaysUsageDescription</key>
+  <string>点击「连接耳机」时，NotchTempo 使用蓝牙重新连接你上次使用的已配对耳机。</string>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>NotchTempo 需要访问「音乐」，以显示当前曲目并执行播放、暂停和切歌。</string>
+</dict>
+</plist>

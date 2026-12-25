@@ -1,0 +1,17 @@
+# macOS and Xcode
+.DS_Store
+._*
+xcuserdata/
+*.dSYM/
+
+# Generated apps, sampler and release archives
+*.app/
+*.zip
+/notchtempo.widget/lib/metrics
+/dist/
+/previews/
+
+# Local environment and diagnostic output
+.env
+.env.*
+*.log

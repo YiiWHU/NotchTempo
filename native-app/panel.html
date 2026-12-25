@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'unsafe-inline'; img-src data:">
+<title>NotchTempo</title>
+<style>
+  :root { color-scheme: light dark; background: transparent; }
+  body { margin: 0; background: transparent; }
+  @property --dp-angle { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+
+  /* A single AppKit backdrop. Only foreground ink changes with appearance. */
+  #pulse .notchtempo {
+    --ink: #fff;
+    --secondary: rgb(255 255 255 / 90%);
+    --edge: 0 0 1px #0008, 0 1px 1.5px #0005;
+    --track: rgb(255 255 255 / 16%);
+    --hover: rgb(255 255 255 / 12%);
+    --rule: rgb(255 255 255 / 21%);
+    --dp-cpu-primary-color: #32d74b;
+    --dp-cpu-secondary-color: #38baff;
+    --memory: #b5a2ff;
+    --power: #ffab36;
+    /* Reserve the bottom row for the native system volume slider. */
+    width: 100%; min-width: 0; padding: 20px 20px 46px;
+    border: 0; border-radius: 32px; box-shadow: none;
+    color: var(--ink); text-shadow: var(--edge);
+  }
+  .native-glass #pulse .notchtempo { background: transparent; }
+  @media (prefers-color-scheme: light) {
+    .native-glass #pulse .notchtempo {
+      --ink: #151517;
+      --secondary: rgb(15 15 17 / 81%);
+      --edge: 0 0 1px #0002, 0 1px 1px #fff4;
+      --track: rgb(0 0 0 / 10%);
+      --hover: rgb(0 0 0 / 7%);
+      --rule: rgb(0 0 0 / 16%);
+      --dp-cpu-primary-color: #23b846;
+      --dp-cpu-secondary-color: #007aff;
+      --memory: #8260e9;
+      --power: #ed8600;
+    }
+  }
+  @media (prefers-contrast: more) {
+    #pulse .notchtempo .dp-grid, #pulse .notchtempo .dp-player,
+    #pulse .notchtempo .dp-cpu-details { --secondary: var(--ink); }
+  }
+
+  /* The two CPU colors meet at the live boundary. Only the free ends
+     of the combined arc get a rounded tip. */
+  #pulse .dp-memory { --dp-accent: var(--memory); }
+  #pulse .dp-power { --dp-accent: var(--power); }
+  #pulse .dp-dial {
+    --weight: 7px;
+    --angle: var(--dp-angle);
+    background: transparent; width: min(94px, 100%);
+    transition: --dp-angle .4s ease;
+  }
+  #pulse .dp-cpu .dp-dial {
+    --angle: var(--dp-cpu-total);
+    transition: --dp-cpu-primary .4s ease, --dp-cpu-total .4s ease;
+  }
+  #pulse .dp-dial::before {
+    background: conic-gradient(var(--dp-accent) var(--angle), var(--track) var(--angle));
+    --mask: radial-gradient(closest-side, transparent calc(100% - var(--weight) - .25px),
+      black calc(100% - var(--weight) + .25px), black calc(100% - .5px), transparent);
+    -webkit-mask-image: var(--mask); mask-image: var(--mask);
+  }
+  #pulse .dp-cpu .dp-dial::before {
+    background: conic-gradient(var(--dp-cpu-primary-color) 0deg var(--dp-cpu-primary),
+      var(--dp-cpu-secondary-color) var(--dp-cpu-primary) var(--angle), var(--track) var(--angle));
+  }
+  #pulse .dp-has-fill .dp-dial-text::before, #pulse .dp-has-fill::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 50% calc(var(--weight) / 2),
+      var(--tip) calc(var(--weight) / 2 - .25px), transparent calc(var(--weight) / 2 + .25px));
+  }
+  #pulse .dp-has-fill .dp-dial-text::before { --tip: var(--dp-start, var(--dp-accent)); }
+  #pulse .dp-has-fill::after { --tip: var(--dp-end, var(--dp-accent)); transform: rotate(var(--angle)); }
+  #pulse .dp-label { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink); }
+  #pulse .dp-value {
+    font-family: ui-rounded, -apple-system, sans-serif; font-size: 23px; font-weight: 650;
+    line-height: 26px; letter-spacing: -.035em;
+  }
+  #pulse .dp-unit { font-size: 13px; margin-left: 2px; color: inherit; font-weight: 600; }
+  #pulse .dp-grid { position: relative; padding-bottom: 26px; }
+  #pulse .dp-detail {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    display: flex; align-items: center; gap: 10px; line-height: 16px;
+  }
+  #pulse .dp-detail::before, #pulse .dp-detail::after {
+    content: ""; height: 1px; flex: 1; background: var(--rule);
+  }
+  #pulse :is(.dp-detail, .dp-chart-label, .dp-cpu-legend, .dp-artist, .dp-output, .dp-core-list small) {
+    color: var(--secondary); font-size: 11px; font-weight: 550;
+  }
+
+  /* Keep the history next to the expanded per-core readings. */
+  #pulse .dp-chart:not(.dp-error) { display: none; }
+  #pulse .dp-cpu-details + .dp-chart { display: block; }
+  #pulse .dp-chart { padding: 10px 2px 6px; }
+  #pulse .dp-bars { border-color: var(--rule); }
+  #pulse .dp-bars i { background: var(--dp-cpu-primary-color); opacity: .65; }
+  #pulse .dp-bars i:last-child { opacity: 1; }
+  #pulse .dp-core-list { gap: 6px; }
+  #pulse .dp-core-list li {
+    border: none; border-radius: 10px; background: var(--hover);
+    font-size: 11px; font-weight: 550; padding: 6px 9px;
+  }
+  #pulse .dp-core-list span:first-child::before {
+    content: ""; display: inline-block; background: var(--dp-core-color);
+    width: 5px; height: 5px; border-radius: 50%; margin: 0 4px 2px 0;
+  }
+
+  #pulse .dp-player {
+    min-height: 60px; padding: 10px 0 0; gap: 8px; grid-template-columns: 46px minmax(0, 1fr) auto;
+    border: 0; border-radius: 0; background: transparent;
+  }
+  #pulse .dp-cover { height: 46px; width: 46px; background: var(--hover); color: var(--ink); }
+  .has-music #pulse [data-player="apple"] .dp-cover { background: var(--icon-music) center / contain no-repeat; }
+  .has-qq #pulse [data-player="qq"] .dp-cover { background: var(--icon-qq) center / contain no-repeat; }
+  #pulse .dp-player .dp-cover[data-artwork] {
+    position: relative; background: transparent; border-radius: 9px; overflow: hidden;
+    box-shadow: 0 2px 5px rgb(0 0 0 / 18%);
+  }
+  #pulse .dp-cover img {
+    display: block; width: 46px; height: 46px; object-fit: cover; pointer-events: none;
+  }
+  #pulse .dp-cover[data-artwork]::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit;
+    box-shadow: inset 0 0 0 0.6px rgb(255 255 255 / 27%); pointer-events: none;
+  }
+  #pulse button.dp-cover:hover:not(:disabled) { background-color: transparent; filter: brightness(1.1); }
+  #pulse button.dp-cover:active { opacity: .72; }
+  .has-music #pulse [data-player="apple"] .dp-cover svg,
+  .has-qq #pulse [data-player="qq"] .dp-cover svg, #pulse .dp-service { display: none; }
+  #pulse .dp-track { font-size: 14px; font-weight: 620; line-height: 18px; }
+  #pulse .dp-artist { font-size: 12px; line-height: 16px; }
+  #pulse .dp-output {
+    margin-top: 1px; line-height: 15px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+  #pulse .dp-controls { gap: 0; }
+  #pulse .dp-controls button {
+    width: 32px; height: 32px; border-radius: 50%; color: var(--ink);
+    background: transparent; text-shadow: inherit;
+  }
+  #pulse .dp-controls .dp-primary { width: 36px; height: 36px; }
+  #pulse .dp-controls .dp-text-button { width: auto; padding: 0 12px; border-radius: 16px; font-size: 12px; background: var(--hover); }
+  #pulse button:hover:not(:disabled) { background-color: var(--hover); }
+  #pulse button:focus-visible { outline-color: var(--dp-cpu-secondary-color); }
+  #pulse .dp-controls button:active:not(:disabled) { opacity: .58; }
+
+  /* Use system symbols where AppKit supplied them, retaining the SVG fallback. */
+  .has-previous [data-symbol="previous"] { --symbol: var(--icon-previous); }
+  .has-next [data-symbol="next"] { --symbol: var(--icon-next); }
+  .has-play [data-symbol="play"] { --symbol: var(--icon-play); }
+  .has-pause [data-symbol="pause"] { --symbol: var(--icon-pause); }
+  #pulse .dp-controls svg { width: 18px; height: 18px; }
+  #pulse .dp-primary svg { width: 21px; height: 21px; }
+  .has-previous [data-symbol="previous"] svg, .has-next [data-symbol="next"] svg,
+  .has-play [data-symbol="play"] svg, .has-pause [data-symbol="pause"] svg {
+    background: currentColor;
+    -webkit-mask: var(--symbol) center / contain no-repeat; mask: var(--symbol) center / contain no-repeat;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #pulse .notchtempo .dp-dial { transition: none; }
+  }
+</style>
+</head>
+<body><main id="pulse"></main><script src="panel.js"></script></body>
+</html>

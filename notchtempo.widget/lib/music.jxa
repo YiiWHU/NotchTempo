@@ -1,0 +1,53 @@
+function airPlayRoute(music, playing) {
+  try {
+    const devices = music.currentAirPlayDevices();
+    const remote = [];
+    let local = false;
+    for (const device of devices) {
+      if (playing && !device.active()) continue;
+      const kind = String(device.kind()).toLowerCase();
+      if (kind === "computer" || kind === "bluetooth device") local = true;
+      else remote.push(String(device.name()));
+    }
+    return remote.length ? { remote, local } : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function readMusic(music) {
+  if (!music.running()) return { status: "closed" };
+
+  const state = music.playerState();
+  if (state !== "playing" && state !== "paused") return { status: "stopped" };
+
+  const track = music.currentTrack;
+  return {
+    status: state,
+    title: track.name(),
+    artist: track.artist(),
+    album: track.album(),
+    airPlay: airPlayRoute(music, state === "playing")
+  };
+}
+
+function run(args) {
+  const action = args[0] || "status";
+  const music = Application("/System/Applications/Music.app");
+  try {
+    if (action !== "status" && music.running()) {
+      switch (action) {
+        case "toggle": music.playpause(); break;
+        case "next": music.nextTrack(); break;
+        case "previous": music.previousTrack(); break;
+        default: throw new Error("Unsupported Music action");
+      }
+      delay(0.25);
+    }
+    return JSON.stringify(readMusic(music));
+  } catch (error) {
+    const message = String(error.message || error);
+    const denied = Number(error.errorNumber) === -1743 || /\(-1743\)/.test(message);
+    return JSON.stringify({ status: denied ? "denied" : "unavailable" });
+  }
+}
